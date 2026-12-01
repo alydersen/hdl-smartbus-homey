@@ -122,17 +122,17 @@ function loadDevice() {
 test('DLP device maps full status, preserves temperature on ACK, keeps Day mode available', async () => {
   const d = loadDevice();
   await d.updateFromSignal({ code: 0x1945, payload: Buffer.from('001300010b12100c0100','hex') });
-  assert.deepEqual(d.values, { measure_temperature:19, onoff:false, hdl_heating_mode:'Normal', hdl_active_setpoint:11, hdl_thermostat_mode:'1', 'target_temperature.active':11, 'measure_temperature.active':19 });
+  assert.deepEqual(d.values, { target_temperature:11, measure_temperature:19, onoff:false, hdl_heating_mode:'Normal', hdl_active_setpoint:11, hdl_thermostat_mode:'1' });
   await d.updateFromSignal({ code: 0x1947, payload: Buffer.from('f80000010c12100c010001','hex') });
-  assert.equal(d.values['target_temperature.active'], 11);
+  assert.equal(d.values['target_temperature'], 11);
   assert.equal(d.values.measure_temperature, 19);
   await d.updateFromSignal({ code: 0x1945, payload: Buffer.from('001300020b12100c0100','hex') });
   assert.equal(d.unavailable, null); assert.equal(d.values.hdl_heating_mode, 'Dag'); assert.equal(d.values.hdl_active_setpoint, 18);
-  assert.equal(d.values.target_temperature, undefined);
+  assert.equal(d.values.target_temperature, 18);
 });
 test('DLP capabilities exclude valves and listeners use the shared service', async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname,'../drivers/dlpheater/driver.compose.json'),'utf8'));
-  assert.deepEqual(manifest.capabilities, ['measure_temperature','onoff','hdl_heating_mode','hdl_active_setpoint','hdl_thermostat_mode','target_temperature.active','measure_temperature.active']);
+  assert.deepEqual(manifest.capabilities, ['target_temperature','measure_temperature','onoff','hdl_heating_mode','hdl_active_setpoint','hdl_thermostat_mode' ]);
   const d=loadDevice(); const calls=[]; const listeners={};
   d.getData=()=>({id:'1.103'});
   d.homey={app:{isBusConnected:()=>false, dlpService: address=>({
@@ -140,11 +140,11 @@ test('DLP capabilities exclude valves and listeners use the shared service', asy
     setTemperature:async value=>calls.push([address,'temperature',value]),
     setPower:async value=>calls.push([address,'power',value]),
   })}};
-  d.hasCapability=()=>true; d.getClass=()=> 'thermostat';
+  d.removeCapability=async()=>{}; d.hasCapability=()=>true; d.getClass=()=> 'thermostat';
   d.registerCapabilityListener=(key,fn)=>{listeners[key]=fn;};
   d.setCapabilityOptions=async()=>{};
   await d.onInit();
-  assert.equal(listeners.target_temperature, undefined); assert.equal(typeof listeners.hdl_thermostat_mode, 'function'); await listeners.onoff(false);
+  assert.equal(typeof listeners.target_temperature, 'function'); assert.equal(typeof listeners.hdl_thermostat_mode, 'function'); await listeners.onoff(false);
   assert.deepEqual(calls,[['1.103','power',false]]);
 });
 test('existing panel gains only missing capabilities, changes class once, and retains identity', async () => {
@@ -157,7 +157,7 @@ test('existing panel gains only missing capabilities, changes class once, and re
   d.homey={app:{isBusConnected:()=>false,dlpService:()=>({watchMode:()=>()=>{}})}};
   d.registerCapabilityListener=()=>{}; d.setCapabilityOptions=async()=>{};
   await d.onInit(); await d.onInit();
-  assert.deepEqual(added,['onoff','hdl_heating_mode','hdl_active_setpoint','hdl_thermostat_mode','target_temperature.active','measure_temperature.active']);
+  assert.deepEqual(added,['onoff','hdl_heating_mode','hdl_active_setpoint','target_temperature','hdl_thermostat_mode' ]);
   assert.equal(classChanges,1); assert.equal(d.getData().id,'1.103');
 });
 
@@ -172,7 +172,7 @@ test('panel driver pairs thermostat capabilities and handles raw and legacy temp
     getDevicesOfType:()=>({103:{id:103,type:188}}),valueOK:()=>true,log:()=>{}}};
   const paired=await driver.onPairListDevices();
   assert.equal(paired[0].data.id,'1.103');
-  assert.equal(paired[0].capabilities.join(','),'measure_temperature,onoff,hdl_heating_mode,hdl_active_setpoint,hdl_thermostat_mode,target_temperature.active,measure_temperature.active');
+  assert.equal(paired[0].capabilities.join(','),'target_temperature,measure_temperature,onoff,hdl_heating_mode,hdl_active_setpoint,hdl_thermostat_mode');
   const calls=[];
   driver.getDevices=()=>[{getData:()=>({id:'1.103'}),
     hasCapability:()=>false,updateFromSignal:async s=>calls.push(s.code),setCapabilityValue:async(k,v)=>calls.push([k,v])}];

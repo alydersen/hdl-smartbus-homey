@@ -5,13 +5,12 @@
   },
   "class": "thermostat",
   "capabilities": [
+    "target_temperature",
     "measure_temperature",
     "onoff",
     "hdl_heating_mode",
     "hdl_active_setpoint",
-    "hdl_thermostat_mode",
-    "target_temperature.active",
-    "measure_temperature.active"
+    "hdl_thermostat_mode"
   ],
   "connectivity": [],
   "images": {
@@ -37,26 +36,12 @@
       "max": 26,
       "step": 1,
       "decimals": 0,
-      "title": {
-        "en": "Normal setpoint",
-        "no": "Normal-setpunkt"
-      }
-    },
-    "target_temperature.active": {
-      "min": 5,
-      "max": 26,
-      "step": 1,
-      "decimals": 0,
+      "setable": true,
       "title": {
         "en": "Active setpoint",
         "no": "Aktivt setpunkt"
-      }
-    },
-    "measure_temperature.active": {
-      "title": {
-        "en": "Room temperature",
-        "no": "Romtemperatur"
-      }
+      },
+      "uiComponent": "thermostat"
     }
   },
   "settings": [

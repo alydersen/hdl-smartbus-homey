@@ -44,7 +44,7 @@ test('both drivers discover the same physical panel independently',async()=>{
       assert.equal(type,'panel');return {103:{id:103,type:188}};
     }}};
     const devices=await d.onPairListDevices();assert.equal(devices.length,1);assert.equal(devices[0].data.id,'1.103');
-    assert.equal(devices[0].capabilities.length,id==='panel'?1:7);
+    assert.equal(devices[0].capabilities.length,id==='panel'?1:6);
   }
 });
 test('one timer tick updates Heater once',async()=>{

@@ -23,19 +23,23 @@ class DLPHeaterDevice extends Device {
       if (!this.hasCapability(capability)) await this.addCapability(capability);
     }
     if (this.getClass() !== 'thermostat') await this.setClass('thermostat');
-    // The SHS app has one thermostat view; Normal presets use the Flow action.
-    if (this.hasCapability('target_temperature')) await this.removeCapability('target_temperature');
+    // A single standard thermostat supplies the tile and active-mode control.
+    // Retire the old duplicate UI fields. Device-selected Flow actions keep their IDs.
+    for (const capability of ['target_temperature.active', 'measure_temperature.active']) {
+      if (this.hasCapability(capability)) await this.removeCapability(capability);
+    }
+    if (!this.hasCapability('target_temperature')) await this.addCapability('target_temperature');
+    await this.setCapabilityOptions('target_temperature', { min: 5, max: 26, step: 1, decimals: 0, setable: true, uiComponent: 'thermostat',
+      title: { en: 'Active setpoint', no: 'Aktivt setpunkt' } });
     this.registerCapabilityListener('onoff', value => this.service().setPower(value));
-    // Add capabilities, never remove or repurpose the legacy Normal capability.
-    for (const capability of ['hdl_thermostat_mode', 'target_temperature.active', 'measure_temperature.active'])
+    // Keep the writable active-mode thermostat and existing Flow interfaces.
+    for (const capability of ['hdl_thermostat_mode'])
       if (!this.hasCapability(capability)) await this.addCapability(capability);
 
-    this.registerCapabilityListener('target_temperature.active', value => this.setActiveTemperature(value, { uiStep: true }));
+    this.registerCapabilityListener('target_temperature', value => this.setActiveTemperature(value, { uiStep: true }));
     this.registerCapabilityListener('hdl_thermostat_mode', value => this.setMode(value));
     this._modeTitle = null;
-    await this.setCapabilityOptions('target_temperature.active', { min: 5, max: 26, step: 1, decimals: 0,
-      title: { en: 'Active setpoint', no: 'Aktivt setpunkt' } });
-    await this.setCapabilityOptions('measure_temperature.active', { title: { en: 'Room temperature', no: 'Romtemperatur' } });
+    await this.setCapabilityOptions('measure_temperature', { title: { en: 'Room temperature', no: 'Romtemperatur' } });
 
     await this.setUnavailable('Waiting for DLP status in Celsius.');
     await this.requestUpdate();
@@ -128,13 +132,12 @@ class DLPHeaterDevice extends Device {
     const norwegian = ['no', 'nb', 'nn'].includes(language?.split('-')[0]);
     await this.setCapabilityValue('hdl_heating_mode', norwegian ? modeTitle.no : modeTitle.en);
     const active = activeSetpoint(state);
+    await this.setCapabilityValue('target_temperature', active === undefined ? null : active);
     await this.setCapabilityValue('hdl_active_setpoint', active === undefined ? null : active);
     // Timer remains observable in hdl_heating_mode, but is never a command.
     await this.setCapabilityValue('hdl_thermostat_mode', state.mode === 5 ? null : String(state.mode));
-    await this.setCapabilityValue('target_temperature.active', active);
     if (Number.isFinite(state.actualTemperature) && this.homey.app.valueOK('temperature', state.actualTemperature)) {
       await this.setCapabilityValue('measure_temperature', state.actualTemperature);
-      await this.setCapabilityValue('measure_temperature.active', state.actualTemperature);
     }
     await this.setAvailable();
     // Homey may hide the title for a single thermostat. Keep the mode picker
@@ -143,8 +146,8 @@ class DLPHeaterDevice extends Device {
       try {
         // Supply the full options again: a title-only update must never reset
         // the thermostat to the default half-degree step on a client.
-        await this.setCapabilityOptions('target_temperature.active', {
-          min: 5, max: 26, step: 1, decimals: 0, title: titles[state.mode],
+        await this.setCapabilityOptions('target_temperature', {
+          min: 5, max: 26, step: 1, decimals: 0, setable: true, uiComponent: 'thermostat', title: titles[state.mode],
         });
         this._modeTitle = state.mode;
       } catch (error) {
@@ -176,7 +179,6 @@ class DLPHeaterDevice extends Device {
         const actual = (p[1] & 0x80 ? -1 : 1) * (p[1] & 0x7f);
         if (actual >= -40 && actual <= 80) {
           await this.setCapabilityValue('measure_temperature', actual);
-          await this.setCapabilityValue('measure_temperature.active', actual);
         }
       } else if (signal.code === 0x1947) {
         if (p.length < 8 || p[0] !== 0xf8) return;

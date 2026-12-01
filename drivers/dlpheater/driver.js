@@ -71,7 +71,7 @@ class DLPHeaterDriver extends Driver {
       if (!profile?.heaterProtocol) continue;
       devices.push({
         name: `HDL DLP Heater (${hdl_subnet}.${device.id})`,
-        capabilities: ["measure_temperature", "onoff", "hdl_heating_mode", "hdl_active_setpoint", "hdl_thermostat_mode", "target_temperature.active", "measure_temperature.active"],
+        capabilities: ["target_temperature", "measure_temperature", "onoff", "hdl_heating_mode", "hdl_active_setpoint", "hdl_thermostat_mode"],
         data: {
           id: `${hdl_subnet}.${device.id}`,
           heaterType: Number(device.type)

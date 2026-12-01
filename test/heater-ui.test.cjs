@@ -20,7 +20,8 @@ function device() {
   d.setSettings = async () => {};
   d.setUnavailable = async () => { d.available = false; };
   d.setAvailable = async () => { d.available = true; };
-  d.hasCapability = key => key !== 'target_temperature';
+  d.hasCapability = () => true;
+  d.removeCapability = async () => {};
   d.getClass = () => 'thermostat';
   d.registerCapabilityListener = (key, fn) => { listeners[key] = fn; };
   d.error = error => errors.push(error);
@@ -35,7 +36,7 @@ test('mode title follows confirmed status, skips unchanged polls, ignores write 
   await f.d.updateFromSignal({ code: 0x1947, payload: Buffer.from([0xf8, 0, 1, 3, 19, 24, 17, 12]) });
   assert.deepEqual(f.titles, ['Normal', 'Dag']);
   assert.equal(f.values.hdl_thermostat_mode, '2');
-  assert.equal(f.values['target_temperature.active'], 24);
+  assert.equal(f.values['target_temperature'], 24);
   await status(3); await status(4); await status(5);
   assert.deepEqual(f.titles, ['Normal', 'Dag', 'Natt', 'Borte', 'Timer']);
 });
@@ -60,10 +61,10 @@ test('restored picker calls verified mode operation; failed operation leaves obs
   await f.d.onInit();
   await f.listeners.hdl_thermostat_mode('2');
   assert.equal(requested, '2'); assert.equal(f.values.hdl_thermostat_mode, '2');
-  assert.equal(f.values['target_temperature.active'], 24);
+  assert.equal(f.values['target_temperature'], 24);
   fail = true; await assert.rejects(f.listeners.hdl_thermostat_mode('3'), /no readback/);
   assert.equal(f.values.hdl_thermostat_mode, '2');
-  assert.equal(f.values.target_temperature, undefined);
+  assert.equal(f.values.target_temperature, 24);
 });
 
 for (const [current, input, expected] of [[20, 20.5, 21], [20, 19.5, 19]])
@@ -75,9 +76,9 @@ test(`iOS half-step ${input} from ${current} writes whole-degree ${expected}`, a
   } });
   f.d.requestUpdate = async () => {};
   await f.d.onInit(); await f.d.applyState(status(current));
-  await f.listeners['target_temperature.active'](input);
+  await f.listeners['target_temperature'](input);
   assert.deepEqual(calls, [[expected, 1, current]]);
-  assert.equal(f.values['target_temperature.active'], expected);
+  assert.equal(f.values['target_temperature'], expected);
 });
 test('Flow temperature calls keep strict fractional validation', async () => {
   const f = device(); const calls = [];
@@ -102,10 +103,10 @@ test('every mode-title replacement retains whole-degree thermostat options', asy
   f.d.setCapabilityOptions = async (key, value) => { options[key] = { ...value }; };
   for (const mode of [1,2,3,4,5,1]) {
     await f.d.updateFromSignal({code:0x1945,payload:Buffer.from([0,22,1,mode,19,24,17,12])});
-    assert.equal(options['target_temperature.active'].step, 1);
-    assert.equal(options['target_temperature.active'].decimals, 0);
-    assert.equal(options['target_temperature.active'].min, 5);
-    assert.equal(options['target_temperature.active'].max, 26);
+    assert.equal(options['target_temperature'].step, 1);
+    assert.equal(options['target_temperature'].decimals, 0);
+    assert.equal(options['target_temperature'].min, 5);
+    assert.equal(options['target_temperature'].max, 26);
   }
 });
 test('device queues initial status even when the bus is not ready', async () => {
@@ -159,4 +160,44 @@ test('active mode status follows Homey language without changing mode IDs', asyn
       assert.equal(values.hdl_thermostat_mode, mode === 5 ? null : String(mode));
     }
   }
+});
+
+test('single standard thermostat is writable and follows the active mode', async () => {
+  const f = device(), options = {};
+  f.d.setCapabilityOptions = async (key, value) => { options[key] = value; };
+  f.d.requestUpdate = async () => {};
+  f.d.service = () => ({ watchMode: () => () => {} });
+  await f.d.onInit();
+  assert.equal(options.target_temperature.setable, true);
+  assert.equal(options.target_temperature.uiComponent, 'thermostat');
+  assert.equal(typeof f.listeners.target_temperature, 'function');
+  for (const [mode, expected] of [[1,19],[2,24],[3,17],[4,12],[5,null]]) {
+    await f.d.updateFromSignal({code:0x1945,payload:Buffer.from([0,22,1,mode,19,24,17,12])});
+    assert.equal(f.values.target_temperature, expected);
+  }
+});
+
+test('upgrade removes duplicate UI fields and standard arrows reach the active-mode service', async () => {
+  const f = device();
+  const caps = new Set(['target_temperature', 'measure_temperature', 'target_temperature.active', 'measure_temperature.active']);
+  f.d.hasCapability = key => caps.has(key);
+  f.d.addCapability = async key => caps.add(key);
+  f.d.removeCapability = async key => caps.delete(key);
+  f.d.requestUpdate = async () => {};
+  let request;
+  f.d.homey.app.dlpService = () => ({
+    watchMode: () => () => {},
+    setActiveTemperature: async (value, mode, previous) => {
+      request = { value, mode, previous };
+      return { unit: 0, power: 1, mode: 2, normal: 19, day: value, night: 17, away: 12 };
+    },
+  });
+  await f.d.onInit();
+  assert.equal(caps.has('target_temperature.active'), false);
+  assert.equal(caps.has('measure_temperature.active'), false);
+  await f.d.applyState({ unit: 0, power: 1, mode: 2, normal: 19, day: 24, night: 17, away: 12 });
+  await f.listeners.target_temperature(24.5);
+  assert.deepEqual(request, { value: 25, mode: 2, previous: 24 });
+  assert.equal(f.values.target_temperature, 25);
+  assert.equal(f.values.hdl_heating_mode, 'Dag');
 });

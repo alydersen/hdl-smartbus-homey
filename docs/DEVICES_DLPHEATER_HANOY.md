@@ -14,6 +14,17 @@ Add **DLP Heater** in Homey and select your panel. Check that the room temperatu
 
 ## Modes and setpoints
 
+The device tile shows the active setpoint together with the measured room temperature.
+There is one temperature wheel for the active mode; use the separate mode selector
+to choose Normal, Day, Night or Away. Homey may hide the mode heading above a single
+temperature wheel, so check the mode selector or status page for the current mode.
+
+Existing devices are updated automatically. The duplicate temperature fields
+`target_temperature.active` and `measure_temperature.active` are replaced by the
+standard `target_temperature` and `measure_temperature` capabilities. Custom DLP
+Heater Flow cards keep their IDs. External integrations that reference either of
+the removed fields must use the corresponding standard capability instead.
+
 Each mode has its own saved setpoint. The temperature control in Homey adjusts the setpoint for the active mode. For example, if Night is active, changing the setpoint changes the Night temperature.
 
 Use whole degrees Celsius. Homey offers 5–26 °C. Stay within the range configured on the panel if it is narrower.

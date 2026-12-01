@@ -139,10 +139,10 @@ test('socket stop cancels transaction and cannot send subsequent commands', asyn
 });
 test('local status updates both UIs while preserving legacy Normal semantics', async () => {
   const d = device(); await d.updateFromSignal({ code: 0x1945, payload: Buffer.from([0, 22, 1, 2, 19, 24, 17, 12]) });
-  assert.equal(d.values.target_temperature, undefined); assert.equal(d.values['target_temperature.active'], 24);
-  assert.equal(d.values.hdl_thermostat_mode, '2'); assert.equal(d.values['measure_temperature.active'], 22);
+  assert.equal(d.values.target_temperature, 24); assert.equal(d.values['target_temperature'], 24);
+  assert.equal(d.values.hdl_thermostat_mode, '2'); assert.equal(d.values['measure_temperature'], 22);
   await d.updateFromSignal({ code: 0x1945, payload: Buffer.from([0, 21, 1, 3, 19, 24, 17, 12]) });
-  assert.equal(d.values['target_temperature.active'], 17); assert.equal(d.values.hdl_heating_mode, 'Natt');
+  assert.equal(d.values['target_temperature'], 17); assert.equal(d.values.hdl_heating_mode, 'Natt');
 });
 test('model whitelist excludes temperature-only/unknown/Enviro/Granite until protocol mapping', async () => {
   const m = { exports: {} }, file = path.resolve(__dirname, '../drivers/dlpheater/driver.js');
@@ -153,7 +153,7 @@ test('model whitelist excludes temperature-only/unknown/Enviro/Granite until pro
     getDevicesOfType: () => Object.fromEntries([188, 186, 2062, 2064, 2065, 171, 2162, 99999]
       .map((type, i) => [i + 90, { id: i + 90, type }])) } };
   const paired = await d.onPairListDevices(); assert.deepEqual(Array.from(paired, p => p.data.heaterType), [188, 186]);
-  assert.equal(paired[0].capabilities.length, 7);
+  assert.equal(paired[0].capabilities.length, 6);
 });
 test('known unsupported existing Heater keeps identity but rejects new writes', () => {
   const d = device(); d.getData = () => ({ id: '1.90', heaterType: 2065 });

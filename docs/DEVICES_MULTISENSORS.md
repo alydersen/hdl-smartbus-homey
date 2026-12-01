@@ -48,6 +48,14 @@ One caveat from the official [operation codes document](https://github.com/alyde
 
 If your 12in1 was paired before this feature arrived, the relay capabilities are added automatically the first time the sensor reports a relay state to the app — switch one of its relays once from the HDL side (e.g. from a DLP or wall switch, which triggers the broadcast answerback) to activate them. Afterwards the app also polls the relay statuses with the rest of the device.
 
+## Temperature on MSP07M.4C
+
+The HDL-MSP07M.4C (device type **328**) reports temperature as well as motion and
+brightness. Homey adds the temperature capability when it receives a valid reading,
+including for devices that were paired before temperature support was enabled.
+Humidity is not enabled for this model. You do not need to remove and pair the
+sensor again; allow it to report its status or wait for the next status request.
+
 ## Dry Contacts
 Some multisensors have one or more dry contacts. These are "sensors" allowing you to connect different equipment and react if the equipment closes the circuit (e.g. with a magnetic contact sensor). These types of sensors are either "NO" or "NC", meaning that they are either Normally Open or Normally Closed, and you can configure this in the HDL configuration of the multisensor for some sensor types (e.g. 8-in-1). A NO sensor will trigger if the circuit is closed, and visa-versa for NC.
 

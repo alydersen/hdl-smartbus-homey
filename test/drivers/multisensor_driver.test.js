@@ -45,6 +45,20 @@ describe('MultisensorDriver', () => {
   });
 
   describe('updateValues', () => {
+    test('type 328 adds captured temperature while preserving PIR and lux and excluding humidity', async () => {
+      const payload = Buffer.from('f82b0007ffffff0000000000ff', 'hex');
+      const commands = require('smart-bus/lib/commands');
+      const data = commands[0x1605].parse(payload);
+      expect(data.temperature).toBe(23);
+      mockHomeyDevice.hasCapability.mockImplementation(capability => capability !== 'measure_temperature');
+      await driver.updateValues({ sender: { type: 328, id: 75, subnet: 1 }, data });
+      expect(mockHomeyDevice.addCapability).toHaveBeenCalledWith('measure_temperature');
+      expect(mockHomeyDevice.setCapabilityValue).toHaveBeenCalledWith('measure_temperature', 23);
+      expect(mockHomeyDevice.setCapabilityValue).toHaveBeenCalledWith('measure_luminance', 7);
+      expect(mockHomeyDevice.setCapabilityValue).toHaveBeenCalledWith('alarm_motion', false);
+      expect(mockHomeyDevice.setCapabilityValue.mock.calls.some(([capability]) => capability === 'measure_humidity')).toBe(false);
+    });
+
     test('should return when sender type is undefined', async () => {
       const signal = { sender: {}, data: { temperature: 22 } };
       await driver.updateValues(signal);

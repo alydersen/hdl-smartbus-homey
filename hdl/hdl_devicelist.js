@@ -126,7 +126,7 @@ class HdlTypelist {
             "334": { type: "multisensor", main_capability: "alarm_motion", exclude: ["measure_humidity", "measure_temperature"]},
             "336": { type: "multisensor", main_capability: "alarm_motion", exclude: []},
             "337": { type: "multisensor", main_capability: "alarm_motion", exclude: []},
-            "328": { type: "multisensor", main_capability: "alarm_motion", exclude: ["measure_humidity", "measure_temperature"]},
+            "328": { type: "multisensor", main_capability: "alarm_motion", exclude: ["measure_humidity"]},
             "340": { type: "multisensor", main_capability: "alarm_motion", exclude: []},
             "341": { type: "multisensor", main_capability: "alarm_motion", exclude: ["measure_humidity", "measure_temperature"]},
             "355": { type: "dry-contact", channels: 4, main_capability: "dry_contact_1", exclude: ["alarm_motion", "measure_temperature", "measure_luminance", "measure_humidity"]},

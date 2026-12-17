@@ -49,12 +49,10 @@
   },
   "pair": [
     {
-      "id": "start",
-      "template": "custom"
+      "id": "start"
     },
     {
-      "id": "probe_id",
-      "template": "custom"
+      "id": "probe_id"
     },
     {
       "id": "list_devices",
